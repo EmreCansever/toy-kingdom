@@ -102,6 +102,7 @@ namespace ToyKingdom
             HandleTrade();
             HandleReputation();
             HandleTutorial();
+            HandleSeason();
             HandleEndgame();
             if (SaveSystem.Data.gameOver == Endgame.Won || SaveSystem.Data.gameOver == Endgame.Lost) ShowEnd();
             SyncArmies();
@@ -135,6 +136,26 @@ namespace ToyKingdom
         }
 
         /// <summary>Vezirin görevleri: tamamlanan görevin ödülü ve sıradaki görev.</summary>
+        SeasonTint seasonTint;
+
+        void HandleSeason()
+        {
+            var d = SaveSystem.Data;
+            string msg = Season.Tick(d);
+            if (msg != null)
+            {
+                int s = Season.Index(d);
+                FX.Banner(Season.Name(s).ToUpperInvariant(), s == Season.Winter ? UIFactory.Hex("9CC8F0") : s == Season.Autumn ? UIFactory.Hex("F0A24A") : s == Season.Summer ? UIFactory.Gold : UIFactory.Hex("8FD36E"), 1.3f,
+                    Season.Famine(d) ? "Kıtlık yılı" : Season.Plenty(d) ? "Bolluk yılı" : Season.Year(d) + ". yıl");
+                ui.Toast(msg);
+                SaveSystem.Save();
+                HandleCourt(true);
+            }
+            if (seasonTint == null) seasonTint = SeasonTint.Attach();
+            if (seasonTint != null) seasonTint.Target = Season.Index(d);
+            ui.RefreshSeason();
+        }
+
         void HandleTutorial()
         {
             string done = Tutorial.Check(SaveSystem.Data);
@@ -449,6 +470,7 @@ namespace ToyKingdom
                 HandleTrade();
                 HandleReputation();
                 HandleTutorial();
+                HandleSeason();
                 HandleEndgame();
                 if (rep.gold > 0 || rep.messages.Count > 0)
                 {

@@ -49,6 +49,8 @@ namespace ToyKingdom
         /// <summary>Vali azletme lekesi: her azil artırır, zamanla söner. Diğer valilerin ve yeni adayların sadakatini düşürür.</summary>
         public float dismissStain;
         /// <summary>İki rakip kral arasındaki ilişki (-100..100) ve anlaşma (RivalWars.None/War/Alliance).</summary>
+        /// <summary>Mevsim takibi ve yılın türü (Season.YearNormal/Famine/Plenty, hangi yıl için).</summary>
+        public int lastSeason, lastSeasonYear, yearKind, yearKindYear;
         public float kingsRelation = -5f;
         public int kingsPact;
         public float kingsWarTimer = 5f;

@@ -204,7 +204,7 @@ namespace ToyKingdom
                     // saldırı hazırlığı
                     if (online && !r.Attacking && !r.awaitingAnswer)
                     {
-                        r.attackTimer -= minutes;
+                        r.attackTimer -= minutes * Season.WarPace(data);
                         if (r.attackTimer <= 0f) TryStartAttack(data, cities, r, def, rep);
                     }
                 }

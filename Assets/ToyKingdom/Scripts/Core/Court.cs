@@ -187,6 +187,20 @@ namespace ToyKingdom
 
         // ------------------------------------------------------------------ saray olayları
 
+        /// <summary>Kıtlık yılı başında bütün krallık için vezir mektubu.</summary>
+        public static void FamineLetter(SaveData data, int year, int cost)
+        {
+            var l = New(data, LetterKind.Famine, "court", year + ". yıl: kıtlık",
+                LetterStyle.Compose("court", "Kara haber, efendim. Bahar yağmurları gelmedi, tarlalar çatladı; ambar kâtipleri bu yılın kıtlık yılı olacağını söylüyor. " +
+                "Ekmek pahalandı, köylerden şehirlere aç insanlar akıyor.\n\n" +
+                "Bu yıl boyunca gelirimiz azalacak, halk her zamankinden çabuk öfkelenecek. Ne buyurursunuz?"), 6f);
+            Opt(l, "Ambarları aç  (" + cost + " altın)", "Bütün şehirlerde huzursuzluk -15, itibar artar.", cost);
+            Opt(l, "Vergileri düşür", "Bütün şehirler hafif vergiye geçer; gelir azalır, halk rahatlar.");
+            Opt(l, "Halk başının çaresine baksın", "Altın gitmez; huzursuzluk +10, itibar düşer.");
+            l.defaultOption = 2;
+            l.extra = "year";
+        }
+
         /// <summary>Öğretici "mektubu cevapla" adımına gelince cevap bekleyen bir vezir mektubu yoksa bir tane yazar.</summary>
         public static bool EnsureTutorialLetter(SaveData data)
         {
@@ -527,6 +541,28 @@ namespace ToyKingdom
                     if (r == null) { res = ""; break; }
                     if (option == 0) { r.relation += 8f; AllUnrest(data, 4f); res = "Özür diledin. Halkın bunu zayıflık saydı"; Reputation.Change(data, -3f, "Tehdit karşısında özür diledin"); }
                     else { r.relation -= 12f; AllUnrest(data, -4f); res = "Meydan okudun. " + RivalAI.KingFull(r.id) + " bunu unutmayacak"; }
+                    break;
+
+                case LetterKind.Famine when l.extra == "year":
+                    if (option == 0)
+                    {
+                        AllUnrest(data, -15f);
+                        res = "Ambarlar açıldı, halk aç kalmadı (huzursuzluk -15)";
+                        Reputation.Change(data, 4f, "Kıtlıkta ambarları açtın");
+                    }
+                    else if (option == 1)
+                    {
+                        foreach (var c in data.cities) if (data.Holds(c) && c.cityId != "home") c.tax = TaxLevel.Low;
+                        AllUnrest(data, -5f);
+                        res = "Bütün şehirlerde vergi düşürüldü";
+                        Reputation.Change(data, 2f, "Kıtlıkta vergiyi düşürdün");
+                    }
+                    else
+                    {
+                        AllUnrest(data, 10f);
+                        res = "Halk kendi başının çaresine bakıyor; açlar sarayı lanetliyor (huzursuzluk +10)";
+                        Reputation.Change(data, -5f, "Kıtlıkta halkı yüzüstü bıraktın");
+                    }
                     break;
 
                 case LetterKind.Famine:

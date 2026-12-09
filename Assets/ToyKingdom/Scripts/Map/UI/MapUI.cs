@@ -12,6 +12,8 @@ namespace ToyKingdom
         MapController map;
         TMP_Text goldText;
         TMP_Text starText;
+        TMP_Text seasonText;
+        Image seasonDot;
         TMP_Text kingdomText;
         TMP_Text incomeText;
         TMP_Text repText;
@@ -89,6 +91,20 @@ namespace ToyKingdom
             var starBtn = starBox.gameObject.AddComponent<Button>();
             starBtn.transition = Selectable.Transition.None;
             starBtn.onClick.AddListener(() => Hint("Fetih yıldızları: " + SaveSystem.Data.TotalStars() + ". Kaleyi hızlı al (+1) ve hiç bölük kaybetme (+1); her şehirde en iyi sonucun sayılır."));
+
+            // yıldızların yanında: mevsim ve yıl
+            var seasonBox = UIFactory.Chip(t, "Season", new Vector2(250f, 54f));
+            UIFactory.Place(seasonBox.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(574f, -154f), new Vector2(250f, 54f));
+            seasonDot = UIFactory.Panel(seasonBox.transform, "Dot", UIFactory.Gold, GameArt.Instance != null ? GameArt.Instance.circle : null);
+            UIFactory.Place(seasonDot.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(18f, 0f), new Vector2(18f, 18f));
+            seasonDot.raycastTarget = false;
+            seasonText = UIFactory.Text(seasonBox.transform, "Value", "", 24f, Color.white, TextAlignmentOptions.Left, true);
+            UIFactory.Stretch(seasonText.rectTransform, 46f, 0f, 12f, 0f);
+            seasonText.enableAutoSizing = true; seasonText.fontSizeMin = 16f; seasonText.fontSizeMax = 24f;
+            seasonText.textWrappingMode = TextWrappingModes.NoWrap;
+            var seasonBtn = seasonBox.gameObject.AddComponent<Button>();
+            seasonBtn.transition = Selectable.Transition.None;
+            seasonBtn.onClick.AddListener(() => Hint(Season.Info(SaveSystem.Data)));
 
             // sol: vezirin görevi (dokununca küçülür/büyür)
             questCard = UIFactory.Chip(t, "Quest", new Vector2(560f, 160f), 22f);
@@ -274,6 +290,17 @@ namespace ToyKingdom
         public bool AttackOpen => attack != null && attack.IsOpen;
         public RectTransform AttackButton => attack != null ? attack.AttackButtonRect : null;
         public CityPanel CityPanelView => cityPanel != null && cityPanel.IsOpen ? cityPanel : null;
+        /// <summary>Mevsim çipini günceller.</summary>
+        public void RefreshSeason()
+        {
+            if (seasonText == null) return;
+            var d = SaveSystem.Data;
+            int s = Season.Index(d);
+            string extra = Season.Famine(d) ? "  <color=#FF9A8A>kıtlık</color>" : Season.Plenty(d) ? "  <color=#BFF2A6>bolluk</color>" : "";
+            seasonText.text = Season.Name(s) + "  ·  " + Season.Year(d) + ". yıl" + extra;
+            seasonDot.color = s == Season.Winter ? UIFactory.Hex("9CC8F0") : s == Season.Autumn ? UIFactory.Hex("F0A24A") : s == Season.Summer ? UIFactory.Gold : UIFactory.Hex("8FD36E");
+        }
+
         public void OpenSettings() { if (settings != null) settings.Open(); }
         public bool SettingsOpen => settings != null && settings.IsOpen;
         public RectTransform FindUI(string name) => canvasT != null ? canvasT.Find(name) as RectTransform : null;

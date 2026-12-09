@@ -142,6 +142,7 @@ namespace ToyKingdom
             float m = 1f + 0.25f * s.market;
             m *= PolicyIncome(s.policy);
             if (s.incomeModUntil > System.DateTime.UtcNow.Ticks) m *= s.incomeMod;
+            m *= Season.IncomeMult(SaveSystem.Data);
             if (!home)
             {
                 m *= TaxIncome(s.tax);
@@ -167,7 +168,7 @@ namespace ToyKingdom
             float u = 1f * (data.UsedCapacity() + data.GarrisonTotal());
             foreach (var c in data.cities)
                 if (data.Holds(c) && c.hasGovernor && c.rebel == RebelState.None) u += 1f * c.governor.power;
-            return u;
+            return u * Season.UpkeepMult(data);
         }
 
         /// <summary>Huzursuzluğun dakikalık değişimi (artı = kötüleşiyor).</summary>
@@ -190,6 +191,7 @@ namespace ToyKingdom
             // yolların güvenliği: eşkıya baskını halkı korkutur, güvenli yollar refah getirir
             r += Trade.UnrestEffect(SaveSystem.Data, s.cityId);
             r += Reputation.UnrestEffect();
+            r += Season.UnrestDrift(d);
             // huzur kolay kalıcı olmaz: huzursuzluk düştükçe daha da düşürmek zorlaşır
             if (r < 0f) r *= Mathf.Lerp(0.3f, 1f, Mathf.Clamp01(s.unrest / 40f));
             return r;
