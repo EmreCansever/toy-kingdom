@@ -230,14 +230,13 @@ namespace ToyKingdom
             if (SettingsPanel.Get(SettingsPanel.QuestKey, false)) { questCard.gameObject.SetActive(false); pulseTarget = null; return; }
             if (s == null)
             {
-                // öğretici bitti: büyük hedef
+                // öğretici bitti: oyunun amacı zaten belli, kart kalkar; yalnızca taht tehlikedeyken uyarı olarak döner
                 pulseTarget = null;
-                bool goal = d.gameOver == Endgame.None;
-                questCard.gameObject.SetActive(goal);
-                if (!goal) return;
-                questTitle.text = "Hedef  ·  Rakip krallıkları diz çöktür (" + Endgame.Fallen(d) + "/" + d.rivals.Count + ")";
-                questBody.text = "Başkenti düşen kral sarayını taşır ve zayıflar; son şehrini de alırsan öteki krala sığınır ve orduları birleşir.\n<color=#FF9A8A>Başkentini ve tahtını koru: hazine " +
-                                 Endgame.DebtLimit + " altının altında ya da itibarın dipte kalırsa saray darbesi olur.</color>";
+                bool danger = d.gameOver == Endgame.None && (d.crisisMinutes > 0f || d.gold < 0);
+                questCard.gameObject.SetActive(danger);
+                if (!danger) return;
+                questTitle.text = "<color=#FF9A8A>Taht tehlikede</color>";
+                questBody.text = "Hazine " + Endgame.DebtLimit + " altının altına iner ya da itibarın dipte kalırsa saray darbesi olur. Vergileri ayarla, ordunu küçült ya da halkın gönlünü al.";
                 questBody.gameObject.SetActive(!questCollapsed);
                 questCard.rectTransform.sizeDelta = new Vector2(560f, questCollapsed ? 58f : 160f);
                 return;

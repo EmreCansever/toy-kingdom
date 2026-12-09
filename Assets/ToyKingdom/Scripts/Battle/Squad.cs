@@ -282,7 +282,14 @@ namespace ToyKingdom
         void AdvanceAlongPath(float dt)
         {
             // dur emri, yakın dövüş ya da geride kalan askerler: bekle
-            if (Halted || Engaged) return;
+            if (Engaged) { wasEngaged = true; return; }
+            if (wasEngaged)
+            {
+                // çatışma için yoldan saptılar: geri dönüp ayrıldıkları yere yürümek yerine rotaya en yakın ileri noktadan katılırlar
+                wasEngaged = false;
+                RejoinPath();
+            }
+            if (Halted) return;
             float lag = AverageSlotError();
             float speed = Data.moveSpeed * (lag > 0.7f ? 0.25f : lag > 0.4f ? 0.7f : 1f);
             float step = speed * dt;
@@ -317,6 +324,33 @@ namespace ToyKingdom
             Anchor = Vector3.Lerp(p0, p1, pathDistance / len);
             Vector2 dir = ((Vector2)(p1 - p0)).normalized;
             if (dir.sqrMagnitude > 0.5f) Heading = Vector2.Lerp(Heading, dir, 0.15f).normalized;
+        }
+
+        bool wasEngaged;
+
+        /// <summary>Bölüğün şu anki yerine en yakın rota noktasını (yalnızca ileride kalan kısımda) bulur ve oradan devam eder.</summary>
+        void RejoinPath()
+        {
+            if (path.Count < 2 || pathSegment >= path.Count - 1) return;
+            Vector3 here = Center();
+            float best = float.MaxValue;
+            int bestSeg = pathSegment;
+            float bestDist = pathDistance;
+            for (int i = pathSegment; i < path.Count - 1; i++)
+            {
+                Vector3 a = path[i], b = path[i + 1];
+                Vector3 ab = b - a;
+                float len = ab.magnitude;
+                if (len < 0.0001f) continue;
+                float t = Mathf.Clamp01(Vector3.Dot(here - a, ab) / (len * len));
+                // aynı segmentte geriye dönülmez
+                if (i == pathSegment) t = Mathf.Max(t, pathDistance / len);
+                Vector3 q = a + ab * t;
+                float d = (q - here).sqrMagnitude;
+                if (d < best) { best = d; bestSeg = i; bestDist = t * len; }
+            }
+            pathSegment = bestSeg;
+            pathDistance = bestDist;
         }
 
         void BeginClimbOrAssault()
