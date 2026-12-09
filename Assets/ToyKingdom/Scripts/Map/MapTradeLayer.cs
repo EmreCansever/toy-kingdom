@@ -21,7 +21,7 @@ namespace ToyKingdom
         class RoadView
         {
             public string key;
-            public string aId;
+            public string aId, bId;
             public List<Vector3> pts;
             public float length;
             public Vector3 mid;
@@ -71,7 +71,7 @@ namespace ToyKingdom
                     if (Vector3.Distance(pts[pts.Count - 1], l.to.doorPoint) > 0.05f) pts.Add(l.to.doorPoint);
                     float len = 0f;
                     for (int i = 1; i < pts.Count; i++) len += Vector3.Distance(pts[i - 1], pts[i]);
-                    var v = new RoadView { key = key, aId = c.CityId, pts = pts, length = len };
+                    var v = new RoadView { key = key, aId = c.CityId, bId = l.to.CityId, pts = pts, length = len };
                     v.mid = PointAt(pts, len, 0.5f, out _);
                     layer.roads[key] = v;
                     Trade.RoadLengths[key] = len;
@@ -144,6 +144,94 @@ namespace ToyKingdom
                 UpdatePatrol(v, show ? r : null);
             }
             UpdateCaravans(data);
+            UpdateRivalTraffic(data);
+        }
+
+        // ------------------------------------------------------------------ rakip krallıkların yolları (görsel)
+
+        class Traveller
+        {
+            public RoadView road;
+            public bool forward;
+            public float t, speed;
+            public GameObject go;
+            public readonly List<SpriteAnimator> men = new List<SpriteAnimator>();
+        }
+
+        readonly List<Traveller> travellers = new List<Traveller>();
+        float travelSpawn = 2f;
+
+        /// <summary>
+        /// Rakip krallıkların kendi şehirleri arasında da kervanlar gider gelir; birbiriyle savaşan krallar
+        /// sınıra doğru asker yürütür. Sadece görseldir, kayda geçmez.
+        /// </summary>
+        void UpdateRivalTraffic(SaveData data)
+        {
+            float dt = Time.deltaTime;
+            travelSpawn -= dt;
+            if (travelSpawn <= 0f)
+            {
+                travelSpawn = UnityEngine.Random.Range(3f, 6f);
+                if (travellers.Count < 8) SpawnTraveller(data);
+            }
+            for (int i = travellers.Count - 1; i >= 0; i--)
+            {
+                var tr = travellers[i];
+                tr.t += tr.speed * dt;
+                if (tr.t >= 1f || tr.go == null)
+                {
+                    if (tr.go != null) Destroy(tr.go);
+                    travellers.RemoveAt(i);
+                    continue;
+                }
+                var p = PointAt(tr.road.pts, tr.road.length, tr.forward ? tr.t : 1f - tr.t, out Vector3 dir);
+                if (!tr.forward) dir = -dir;
+                tr.go.transform.position = p;
+                foreach (var m in tr.men) if (m != null) m.Face(dir);
+            }
+        }
+
+        void SpawnTraveller(SaveData data)
+        {
+            bool war = RivalWars.AtWar(data);
+            var options = new List<(RoadView v, string owner, bool soldiers, bool forward)>();
+            foreach (var v in roads.Values)
+            {
+                string oa = data.RivalOwner(v.aId), ob = data.RivalOwner(v.bId);
+                if (oa != null && oa == ob) options.Add((v, oa, false, UnityEngine.Random.value < 0.5f));
+                // savaşta: sınırdaki iki rakip şehir arasında asker yürür
+                else if (war && oa != null && ob != null && oa != ob)
+                    options.Add((v, UnityEngine.Random.value < 0.5f ? oa : ob, true, false));
+            }
+            if (options.Count == 0) return;
+            var pick = options[UnityEngine.Random.Range(0, options.Count)];
+            bool forward = pick.soldiers ? data.RivalOwner(pick.v.aId) == pick.owner : pick.forward;
+            var def = RivalAI.Get(pick.owner);
+            Color tint = Color.Lerp(def.color, Color.white, 0.35f);
+
+            var tr = new Traveller { road = pick.v, forward = forward, t = 0.02f };
+            tr.go = new GameObject(pick.soldiers ? "RivalMarch" : "RivalCaravan");
+            if (pick.soldiers)
+            {
+                // üç kişilik bölük, sınıra yürür ve yolun ortasında kaybolur
+                tr.speed = 1f / Mathf.Max(12f, pick.v.length * 3.2f);
+                for (int i = 0; i < 3; i++)
+                    tr.men.Add(Man(tr.go.transform, new Vector3((i - 1) * 0.22f, (i % 2) * 0.1f, 0f), tint, 0.62f, AnimType.Walk));
+                tr.t = 0.02f;
+            }
+            else
+            {
+                tr.speed = 1f / Mathf.Max(18f, pick.v.length * 4.5f);
+                var cart = new GameObject("Cart").AddComponent<SpriteRenderer>();
+                cart.transform.SetParent(tr.go.transform, false);
+                cart.transform.localPosition = new Vector3(0.16f, 0.02f, 0f);
+                cart.sprite = CartSprite;
+                cart.color = Color.Lerp(Color.white, def.color, 0.25f);
+                cart.transform.localScale = Vector3.one * 0.9f;
+                cart.gameObject.AddComponent<YSort>().bias = 6;
+                tr.men.Add(Man(tr.go.transform, new Vector3(-0.16f, 0f, 0f), tint, 0.6f, AnimType.Walk));
+            }
+            travellers.Add(tr);
         }
 
         void BuildMarker(RoadView v)

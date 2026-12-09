@@ -277,6 +277,8 @@ namespace ToyKingdom
     
         Coach coach;
         float firstDeployAt = -1f;
+        bool ordersTaught;
+        float orderSelectedAt = -1f;
 
         /// <summary>İlk fetihte savaşın nasıl oynandığını adım adım gösterir.</summary>
         void UpdateCoach()
@@ -305,7 +307,29 @@ namespace ToyKingdom
                 return;
             }
             if (firstDeployAt < 0f) firstDeployAt = Time.time;
-            if (Time.time - firstDeployAt < 6f && gate != null)
+            float since = Time.time - firstDeployAt;
+            // sonra emirler: yoldaki bölüğe dokun, Dur / Geri çekil / Hücum!
+            if (!ordersTaught && since > 2.5f)
+            {
+                var sel = bm.SelectedSquad;
+                if (sel != null && orderBar != null && orderBar.activeSelf)
+                {
+                    if (orderSelectedAt < 0f) orderSelectedAt = Time.time;
+                    var ch = orderBar.transform.Find("Charge") as RectTransform;
+                    if (ch != null) coach.PointRect(ch, "Hücum! koşturur, Dur yerinde tutar, Geri çekil bölüğü kurtarır");
+                    if (Time.time - orderSelectedAt > 6f) ordersTaught = true;
+                    return;
+                }
+                Squad first = null;
+                foreach (var q in bm.PlayerSquads) if (q != null && q.Members.Count > 0 && q.CanCommand) { first = q; break; }
+                if (first != null && since < 25f)
+                {
+                    coach.PointWorld(first.Center(), "Yoldaki bölüğüne dokun: ona emir verebilirsin");
+                    return;
+                }
+                ordersTaught = true;
+            }
+            if (since < 2.5f && gate != null)
                 coach.PointWorld(gate.transform.position, "Bölükler kapıyı kıracak. Komuta puanı doldukça yeni bölük gönder");
             else coach.Hide();
         }
